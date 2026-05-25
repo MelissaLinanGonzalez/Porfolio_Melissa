@@ -60,9 +60,12 @@ export default function Navbar() {
         {/* Logo / Nombre */}
         <button
           onClick={() => handleNav("#inicio")}
-          className="text-lg font-bold tracking-tight text-slate-800 hover:text-cyan-500 transition-colors"
+          className="text-lg font-bold tracking-tight hover:opacity-80 transition-opacity flex items-center gap-0.5"
+          aria-label="Inicio"
         >
-          Melissa<span className="text-cyan-400">.</span>
+          <span className="font-mono text-teal-300 text-xl leading-none">{`{`}</span>
+          <span className="text-slate-800 px-1">Melissa.</span>
+          <span className="font-mono text-teal-300 text-xl leading-none">{`}`}</span>
         </button>
 
         {/* Desktop nav */}

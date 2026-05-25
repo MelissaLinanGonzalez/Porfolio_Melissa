@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, type Variants } from "framer-motion";
+import { useRef, useEffect, useState, useCallback } from "react";
+import { motion, useMotionValue, useSpring, type Variants } from "framer-motion";
 import { ArrowDown, Sparkles } from "lucide-react";
 
 const container: Variants = {
@@ -17,6 +18,43 @@ const item: Variants = {
 };
 
 export default function Hero() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    const check = () => setIsMobile(window.matchMedia("(pointer: coarse)").matches);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, []);
+
+  /* ── Posición absoluta del blob principal siguiendo el ratón ── */
+  const rawX = useMotionValue(0);
+  const rawY = useMotionValue(0);
+
+  // Spring suave: el blob va ligeramente por detrás del cursor
+  const springConfig = { stiffness: 60, damping: 18, mass: 1 };
+  const blobX = useSpring(rawX, springConfig);
+  const blobY = useSpring(rawY, springConfig);
+
+  const handleMouseMove = useCallback(
+    (e: MouseEvent) => {
+      if (isMobile || !sectionRef.current) return;
+      const rect = sectionRef.current.getBoundingClientRect();
+      // Posición relativa al contenedor (en px)
+      rawX.set(e.clientX - rect.left);
+      rawY.set(e.clientY - rect.top);
+    },
+    [isMobile, rawX, rawY]
+  );
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    el.addEventListener("mousemove", handleMouseMove);
+    return () => el.removeEventListener("mousemove", handleMouseMove);
+  }, [handleMouseMove]);
+
   const scrollToContact = () => {
     document.getElementById("contacto")?.scrollIntoView({ behavior: "smooth" });
   };
@@ -27,24 +65,44 @@ export default function Hero() {
   return (
     <section
       id="inicio"
+      ref={sectionRef}
       className="relative min-h-screen flex items-center justify-center overflow-hidden bg-slate-50"
     >
-      {/* Decorative blobs */}
+      {/* ── Blob turquesa que sigue al ratón (desktop only) ── */}
+      {!isMobile && (
+        <motion.div
+          aria-hidden
+          className="pointer-events-none absolute w-72 h-72 rounded-full blur-3xl opacity-30"
+          style={{
+            background: "radial-gradient(circle, #67E8F9, #22D3EE)",
+            // Centramos el blob sobre el cursor restando la mitad de su tamaño (144px = w-72/2)
+            x: blobX,
+            y: blobY,
+            translateX: "-50%",
+            translateY: "-50%",
+            top: 0,
+            left: 0,
+          }}
+        />
+      )}
+
+      {/* Blob estático esquina derecha */}
       <div
         aria-hidden
-        className="absolute top-1/4 -right-32 w-96 h-96 rounded-full opacity-20 blur-3xl"
-        style={{ background: "radial-gradient(circle, #67E8F9, #22D3EE)" }}
-      />
-      <div
-        aria-hidden
-        className="absolute bottom-1/4 -left-32 w-80 h-80 rounded-full opacity-15 blur-3xl"
+        className="pointer-events-none absolute top-1/4 -right-32 w-80 h-80 rounded-full opacity-10 blur-3xl"
         style={{ background: "radial-gradient(circle, #A5F3FC, #67E8F9)" }}
+      />
+      {/* Blob estático esquina izquierda */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute bottom-1/4 -left-32 w-72 h-72 rounded-full opacity-10 blur-3xl"
+        style={{ background: "radial-gradient(circle, #CFFAFE, #67E8F9)" }}
       />
 
       {/* Grid decorativo sutil */}
       <div
         aria-hidden
-        className="absolute inset-0 opacity-[0.03]"
+        className="pointer-events-none absolute inset-0 opacity-[0.03]"
         style={{
           backgroundImage:
             "linear-gradient(#1E293B 1px, transparent 1px), linear-gradient(90deg, #1E293B 1px, transparent 1px)",
@@ -52,6 +110,7 @@ export default function Hero() {
         }}
       />
 
+      {/* ── Contenido — completamente estático ── */}
       <motion.div
         className="relative z-10 max-w-4xl mx-auto px-6 text-center"
         variants={container}
@@ -66,7 +125,7 @@ export default function Hero() {
           </span>
         </motion.div>
 
-        {/* Name */}
+        {/* Name — fijo, sin parallax */}
         <motion.h1
           variants={item}
           className="text-5xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-slate-800 mb-4 leading-tight"
@@ -114,9 +173,7 @@ export default function Hero() {
             id="hero-contact-btn"
             onClick={scrollToContact}
             className="px-8 py-3.5 rounded-xl font-semibold text-slate-900 transition-all duration-200 shadow-lg hover:shadow-cyan-200/60 hover:-translate-y-0.5 active:translate-y-0"
-            style={{
-              background: "linear-gradient(135deg, #67E8F9, #22D3EE)",
-            }}
+            style={{ background: "linear-gradient(135deg, #67E8F9, #22D3EE)" }}
           >
             Contactar
           </button>
